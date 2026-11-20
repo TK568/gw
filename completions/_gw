@@ -26,6 +26,10 @@ _gw() {
         local -a branches
         branches=(${(f)"$(command gw list --all-branches 2>/dev/null)"})
         _describe 'branch' branches
+      elif (( CURRENT == 5 && words[3] == "-c" )); then
+        local -a refs
+        refs=(${(f)"$(git tag 2>/dev/null; command gw list --all-branches 2>/dev/null)"})
+        _describe 'base' refs
       fi
       ;;
     remove)

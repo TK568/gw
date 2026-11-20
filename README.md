@@ -21,6 +21,7 @@ zsh 補完は Homebrew の `site-functions` 経由で自動的に有効になり
 
 ```bash
 gw switch -c <branch>   # worktree を作成してブランチに切り替え（既存なら移動のみ）
+gw switch -c <branch> <base>  # <base>（タグ・コミット・ブランチ）から新しいブランチを作成
 gw switch <branch>      # 既存 worktree に移動
 gw remove <branch>      # worktree を削除してメインに戻る
 gw list                 # worktree のブランチ一覧
@@ -30,6 +31,8 @@ gw migrate              # 既存 worktree にローカルファイルのシン�
 worktree は `<リポジトリ名>-<ブランチ名>` の名前でリポジトリと同じ階層に作成されます（ブランチ名の `/` は `-` に変換）。
 
 `gw switch -c` は既存ブランチにも対応しており、remote に同名ブランチがあれば追従します（local が先行している場合は保持）。
+
+`<base>` を渡すと、その位置から新しいブランチを作ります。`<branch>` が既にローカルにあるときは、ブランチの位置を変えないためエラーで止まります。`<base>` を渡したときは、remote の同名ブランチへの追従は行いません。
 
 ## worktree 間で共有するローカルファイル
 

@@ -5,12 +5,13 @@
 # 人間向けメッセージはすべて stderr に出す。
 set -euo pipefail
 
-VERSION="0.1.1"
+VERSION="0.2.0"
 
 err() { echo "$@" >&2; }
 
 usage() {
-  err "Usage: gw switch [-c] <branch>"
+  err "Usage: gw switch [-c] <branch> [<base>]"
+  err "       (<base> は -c で新しいブランチを作るときだけ指定できる)"
   err "       gw remove <branch>"
   err "       gw list [--branches|--removable|--all-branches]"
   err "       gw migrate"
@@ -59,7 +60,7 @@ cmd_switch() {
   if [[ "$branch" == "-c" ]]; then
     branch="${2:-}"
     [[ -z "$branch" ]] && { usage; return 1; }
-    cmd_switch_create "$branch"
+    cmd_switch_create "$branch" "${3:-}"
     return
   fi
   [[ -z "$branch" ]] && { usage; return 1; }
@@ -74,12 +75,19 @@ cmd_switch() {
 }
 
 cmd_switch_create() {
-  local branch="$1"
+  local branch="$1" base="${2:-}"
   local main_path root repo dest
   main_path=$(main_worktree)
   root=$(dirname "$main_path")
   repo=$(basename "$main_path")
   dest="${root}/${repo}-${branch//\//-}"
+
+  # 基点は新しいブランチを作るときだけ使える。既存ブランチの位置は変えない。
+  if [[ -n "$base" ]] && git branch --list "$branch" | grep -q .; then
+    err "error: ブランチ '$branch' は既に存在するため、基点 '$base' は指定できません。"
+    err "  既存ブランチの worktree を作る: gw switch -c $branch"
+    return 1
+  fi
 
   # worktree が既に存在する場合はそちらへ
   local existing_path
@@ -119,6 +127,8 @@ cmd_switch_create() {
       fi
     fi
     git worktree add "$dest" "$branch" >&2
+  elif [[ -n "$base" ]]; then
+    git worktree add -b "$branch" "$dest" "$base" >&2
   else
     git fetch origin "$branch" >/dev/null 2>&1 || true
     if git rev-parse --verify "origin/$branch" >/dev/null 2>&1; then
